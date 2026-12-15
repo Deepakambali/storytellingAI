@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StoryWeave — Interactive Indian Storytelling Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Mobile / Global Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-emblem" aria-hidden="true">❖</span>
+        <div>
+          <span class="brand-title">StoryWeave</span>
+          <p class="brand-sub">Autonomous Interactive Storytelling Agent for Indian Audiences</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="providerStatusBadge" class="status-pill">Engine: Auto</span>
+        <button id="openSettingsBtn" class="btn btn-ghost" type="button">⚙ AI Engine</button>
+        <button id="mobileMemoryToggle" class="btn btn-ghost mobile-only" type="button">🧠 Memory</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Left Rail: Story Library -->
+      <aside class="sidebar-left" aria-label="Story Library">
+        <div class="panel-header">
+          <h2>Story Library</h2>
+          <button id="newStoryBtn" class="btn btn-primary btn-sm" type="button">+ New Story</button>
+        </div>
+        <div id="storyList" class="story-list">
+          <p class="empty-hint">No stories yet. Start your first interactive saga.</p>
+        </div>
+      </aside>
+
+      <!-- Center Stage: Launcher OR Active Story -->
+      <main class="stage" id="mainStage">
+        <!-- Launcher Screen -->
+        <section id="launcherView" class="launcher-view">
+          <div class="hero-banner">
+            <div class="hero-tag">AI Narrative Memory · Dynamic Indian Worlds</div>
+            <h1>Every Choice Leaves an Echo.</h1>
+            <p>
+              Provide any theme—from Mumbai monsoon noir to submerged Dwarka or ISRO lunar outposts.
+              StoryWeave remembers every character you meet, tracks trust and clues, and bends future
+              chapters around your decisions.
+            </p>
+          </div>
+
+          <form id="newStoryForm" class="launcher-card">
+            <div class="form-group">
+              <label for="themeInput">Your Story Theme or Premise *</label>
+              <textarea
+                id="themeInput"
+                rows="3"
+                placeholder="e.g., A young archivist in Varanasi discovers a sealed copper-plate letter linking her grandfather to a missing train from 1971..."
+                required
+              ></textarea>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="genreSelect">Genre / Yuga</label>
+                <select id="genreSelect"></select>
+              </div>
+              <div class="form-group">
+                <label for="languageSelect">Narration Language</label>
+                <select id="languageSelect"></select>
+              </div>
+              <div class="form-group">
+                <label for="toneSelect">Narrative Tone</label>
+                <select id="toneSelect"></select>
+              </div>
+              <div class="form-group">
+                <label for="protagonistInput">Protagonist Name</label>
+                <input id="protagonistInput" type="text" value="Aarav" maxlength="40" />
+              </div>
+            </div>
+
+            <div class="launcher-footer">
+              <button id="startStoryBtn" class="btn btn-primary btn-lg" type="submit">
+                Begin Interactive Story →
+              </button>
+              <span class="hint-text">Works offline with Built-in Engine or live via Gemini / OpenAI / Ollama</span>
+            </div>
+          </form>
+
+          <div class="presets-section">
+            <div class="section-label">Or Launch an Indian Quick-Start Theme</div>
+            <div id="presetsGrid" class="presets-grid"></div>
+          </div>
+        </section>
+
+        <!-- Active Story Screen -->
+        <section id="storyView" class="story-view hidden">
+          <div class="story-header-card">
+            <div>
+              <div class="story-meta-row">
+                <span id="storyGenreBadge" class="meta-chip"></span>
+                <span id="storyLangBadge" class="meta-chip"></span>
+                <span id="storyProviderBadge" class="meta-chip meta-chip-accent"></span>
+              </div>
+              <h1 id="storyTitleHeading">Untitled Story</h1>
+              <p id="storyThemeSub" class="story-theme-line"></p>
+            </div>
+            <div class="story-header-actions">
+              <button id="exportStoryBtn" class="btn btn-ghost btn-sm" type="button">⬇ Export .md</button>
+              <button id="deleteStoryBtn" class="btn btn-danger-ghost btn-sm" type="button">Delete</button>
+            </div>
+          </div>
+
+          <div id="warningBanner" class="warning-banner hidden"></div>
+
+          <!-- Chapters Stream -->
+          <div id="chaptersContainer" class="chapters-stream"></div>
+
+          <!-- Loading indicator -->
+          <div id="generatingIndicator" class="generating-card hidden">
+            <div class="spinner"></div>
+            <div>
+              <strong>StoryWeave is weaving the next chapter...</strong>
+              <p>Consulting remembered characters, past decisions, and open plot threads.</p>
+            </div>
+          </div>
+
+          <!-- Decision Console -->
+          <div id="decisionConsole" class="decision-console">
+            <div class="decision-header">
+              <h3>What will <span id="decisionProtagonist">Aarav</span> do next?</h3>
+              <span class="decision-sub">Choose a path below or write your own custom decision</span>
+            </div>
+            <div id="choicesGrid" class="choices-grid"></div>
+
+            <form id="customDecisionForm" class="custom-decision-form">
+              <input
+                id="customDecisionInput"
+                type="text"
+                placeholder="Write your own decision (e.g., 'Share chai with Inspector Meera and ask about the brass key')..."
+                maxlength="300"
+              />
+              <button id="customDecisionBtn" class="btn btn-primary" type="submit">Act →</button>
+            </form>
+          </div>
+        </section>
+      </main>
+
+      <!-- Right Rail: Live Memory Vault -->
+      <aside class="sidebar-right" id="memoryPanel" aria-label="Agent Memory Vault">
+        <div class="panel-header">
+          <div>
+            <h2>Memory Vault</h2>
+            <span class="panel-sub">Live Agent Memory</span>
+          </div>
+          <button id="closeMemoryBtn" class="btn btn-ghost btn-sm mobile-only" type="button">✕</button>
+        </div>
+
+        <div id="memoryEmptyState" class="memory-empty">
+          <p>Start or select a story to watch the agent's live memory graph populate with characters, trust scores, clues, and causal events.</p>
+        </div>
+
+        <div id="memoryActiveState" class="hidden">
+          <!-- World State & Meters -->
+          <div class="world-card">
+            <div class="world-row">
+              <span class="world-label">Location</span>
+              <span id="memLocation" class="world-value">—</span>
+            </div>
+            <div class="world-row">
+              <span class="world-label">Atmosphere</span>
+              <span id="memTime" class="world-value">—</span>
+            </div>
+
+            <div class="meter-block">
+              <div class="meter-label-row">
+                <span>Dharma / Harmony</span>
+                <span id="memDharmaVal">50/100</span>
+              </div>
+              <div class="meter-track">
+                <div id="memDharmaBar" class="meter-fill meter-dharma" style="width: 50%"></div>
+              </div>
+            </div>
+
+            <div class="meter-block">
+              <div class="meter-label-row">
+                <span>Suspense / Tension</span>
+                <span id="memTensionVal">30/100</span>
+              </div>
+              <div class="meter-track">
+                <div id="memTensionBar" class="meter-fill meter-tension" style="width: 30%"></div>
+              </div>
+            </div>
+
+            <div class="inventory-block">
+              <span class="world-label">Clues &amp; Relics</span>
+              <div id="memInventory" class="inventory-chips"></div>
+            </div>
+          </div>
+
+          <!-- Memory Tabs -->
+          <div class="memory-tabs" role="tablist">
+            <button class="mem-tab active" data-tab="characters" type="button">Characters (<span id="charCount">0</span>)</button>
+            <button class="mem-tab" data-tab="events" type="button">Events (<span id="eventCount">0</span>)</button>
+            <button class="mem-tab" data-tab="summary" type="button">Saga</button>
+          </div>
+
+          <div id="tabCharacters" class="mem-tab-pane active"></div>
+          <div id="tabEvents" class="mem-tab-pane"></div>
+          <div id="tabSummary" class="mem-tab-pane"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- AI Engine Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">AI Storytelling Engine Settings</h3>
+        <button id="closeSettingsBtn" class="btn btn-ghost btn-sm" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">
+          StoryWeave runs seamlessly out-of-the-box with its <strong>Built-in Autonomous Engine</strong>, or you can connect a live LLM (Google Gemini, OpenAI, Groq, or local Ollama). Keys entered here stay in your browser session.
+        </p>
+
+        <div class="form-group">
+          <label for="providerSelect">Active Provider</label>
+          <select id="providerSelect">
+            <option value="auto">Auto (Use configured API key, else Built-in Engine)</option>
+            <option value="builtin">Built-in Autonomous Indian Engine (Offline / Zero-Key)</option>
+            <option value="gemini">Google Gemini API</option>
+            <option value="openai">OpenAI-Compatible / Groq / Local Ollama</option>
+          </select>
+        </div>
+
+        <div id="geminiFields" class="provider-fields">
+          <div class="form-group">
+            <label for="geminiKeyInput">Gemini API Key</label>
+            <input id="geminiKeyInput" type="password" placeholder="AIza..." autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="geminiModelInput">Gemini Model</label>
+            <input id="geminiModelInput" type="text" value="gemini-2.5-flash" />
+          </div>
+        </div>
+
+        <div id="openaiFields" class="provider-fields">
+          <div class="form-group">
+            <label for="openaiBaseInput">Base URL</label>
+            <input id="openaiBaseInput" type="text" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1 or http://localhost:11434/v1" />
+          </div>
+          <div class="form-group">
+            <label for="openaiKeyInput">API Key (optional for local Ollama)</label>
+            <input id="openaiKeyInput" type="password" placeholder="sk-..." autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="openaiModelInput">Model Name</label>
+            <input id="openaiModelInput" type="text" value="gpt-4o-mini" />
+          </div>
+        </div>
+
+        <div id="testConnectionResult" class="test-result hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="testConnectionBtn" class="btn btn-ghost" type="button">Test Connection</button>
+        <button id="saveSettingsBtn" class="btn btn-primary" type="button">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

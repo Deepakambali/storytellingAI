@@ -1,0 +1,22 @@
+# Python bytecode & environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Local environment secrets & SQLite runtime database
+.env
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated story exports
+story-*.md
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
